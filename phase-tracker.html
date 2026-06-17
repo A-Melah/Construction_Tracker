@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Construction Tracker</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0F172A; color: #F8FAFC; min-height: 100vh; }
+.topbar { background: #0F172A; padding: 16px 16px 0; max-width: 480px; margin: 0 auto; }
+.eyebrow { font-size: 10px; font-weight: 700; letter-spacing: 3px; color: #64748B; text-transform: uppercase; margin-bottom: 3px; }
+h1 { font-size: 20px; font-weight: 800; color: #F8FAFC; margin-bottom: 14px; }
+.overall { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 14px; }
+.ocard { background: #1E293B; border-radius: 12px; padding: 10px 8px; text-align: center; }
+.ocard-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; color: #64748B; }
+.ocard-value { font-size: 12px; font-weight: 800; color: #94A3B8; }
+/* Phase tabs */
+.phase-row { display: flex; align-items: center; gap: 8px; overflow-x: auto; padding-bottom: 10px; scrollbar-width: none; }
+.phase-row::-webkit-scrollbar { display: none; }
+.phase-tab { flex-shrink: 0; padding: 7px 14px; border-radius: 20px; border: 1px solid #334155; background: #1E293B; color: #64748B; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.phase-tab.active { background: #3B82F6; border-color: #3B82F6; color: #fff; }
+.phase-add { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 2px dashed #334155; background: transparent; color: #4ADE80; font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+/* Main content */
+.content { padding: 0 16px 16px; max-width: 480px; margin: 0 auto; }
+.phase-header { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 12px; }
+.phase-name { font-size: 17px; font-weight: 800; color: #F8FAFC; }
+.phase-del { font-size: 11px; color: #EF4444; cursor: pointer; padding: 4px 8px; border-radius: 6px; border: 1px solid #7F1D1D; background: #450A0A; }
+.cards { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.card { background: #1E293B; border-radius: 12px; padding: 10px 8px; text-align: center; }
+.card-label { font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 3px; color: #64748B; }
+.card-value { font-size: 12px; font-weight: 800; color: #94A3B8; }
+.progress-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+.progress-label { font-size: 11px; color: #64748B; }
+.progress-pct { font-size: 11px; font-weight: 700; color: #4ADE80; }
+.progress-track { background: #1E293B; border-radius: 99px; height: 8px; overflow: hidden; margin-bottom: 12px; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, #16A34A, #4ADE80); border-radius: 99px; transition: width 0.4s ease; }
+.wa-btn { width: 100%; padding: 11px 0; border-radius: 10px; border: none; background: #25D366; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; margin-bottom: 12px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.tab { flex: 1; padding: 10px 0; border-radius: 10px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; background: #1E293B; color: #64748B; }
+.tab.active { background: #3B82F6; color: #fff; }
+.section { display: none; }
+.section.visible { display: block; }
+.lab-summary { background: #1E293B; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; display: flex; justify-content: space-between; }
+.sum-block { text-align: center; }
+.sum-label { font-size: 10px; color: #64748B; margin-bottom: 2px; }
+.sum-value { font-size: 13px; font-weight: 800; color: #94A3B8; }
+.mat-row { display: flex; justify-content: space-between; margin-bottom: 14px; font-size: 12px; color: #64748B; }
+.cat-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; margin-top: 18px; }
+.cat-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #CBD5E1; }
+.cat-sub { font-size: 11px; color: #475569; }
+.item { background: #1E293B; border: 1px solid #334155; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 8px; margin-bottom: 7px; user-select: none; }
+.item.done { background: #0F2911; border-color: #16A34A; }
+.chk { width: 22px; height: 22px; border-radius: 6px; flex-shrink: 0; border: 2px solid #475569; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #fff; cursor: pointer; }
+.item.done .chk { background: #16A34A; border-color: #16A34A; }
+.iname { flex: 1; font-size: 13px; font-weight: 600; color: #E2E8F0; line-height: 1.3; cursor: pointer; }
+.item.done .iname { color: #4ADE80; text-decoration: line-through; }
+.idate { font-size: 10px; color: #475569; margin-top: 2px; }
+.icost { font-size: 13px; font-weight: 800; color: #F59E0B; flex-shrink: 0; cursor: pointer; }
+.item.done .icost { color: #4ADE80; }
+.ebtn { width: 26px; height: 26px; border-radius: 6px; background: #1E3A5F; border: 1px solid #1D4ED8; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+.dbtn { width: 26px; height: 26px; border-radius: 6px; background: #450A0A; border: 1px solid #7F1D1D; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; flex-shrink: 0; color: #FCA5A5; }
+.add-btn { width: 100%; padding: 13px 0; border-radius: 12px; border: 2px dashed #334155; background: transparent; color: #4ADE80; font-size: 13px; font-weight: 700; cursor: pointer; margin-top: 8px; }
+.form-box { background: #1E293B; border-radius: 14px; padding: 16px; border: 1px solid #334155; margin-top: 10px; }
+.form-title { font-size: 13px; font-weight: 700; color: #CBD5E1; margin-bottom: 12px; }
+.finput { width: 100%; background: #0F172A; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #F8FAFC; margin-bottom: 10px; outline: none; }
+.finput::placeholder { color: #475569; }
+.fbtns { display: flex; gap: 8px; margin-top: 4px; }
+.bcnl { flex: 1; padding: 10px 0; border-radius: 8px; border: 1px solid #334155; background: transparent; color: #64748B; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bsav { flex: 2; padding: 10px 0; border-radius: 8px; border: none; background: #16A34A; color: #fff; font-size: 13px; font-weight: 700; cursor: pointer; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 200; align-items: center; justify-content: center; padding: 20px; }
+.modal { background: #1E293B; border-radius: 16px; padding: 20px; width: 100%; max-width: 420px; border: 1px solid #334155; }
+.modal-title { font-size: 14px; font-weight: 700; color: #CBD5E1; margin-bottom: 14px; }
+.spacer { height: 40px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="eyebrow">Construction Tracker</div>
+  <h1>All Phases Overview</h1>
+  <div class="overall">
+    <div class="ocard"><div class="ocard-label">Total Budget</div><div class="ocard-value" id="oBudget">—</div></div>
+    <div class="ocard"><div class="ocard-label">Total Spent</div><div class="ocard-value" style="color:#4ADE80" id="oSpent">—</div></div>
+    <div class="ocard"><div class="ocard-label">Total Left</div><div class="ocard-value" style="color:#F59E0B" id="oLeft">—</div></div>
+  </div>
+  <div class="phase-row" id="phaseRow"></div>
+</div>
+
+<div class="content">
+  <div class="phase-header">
+    <div class="phase-name" id="phaseName"></div>
+    <div class="phase-del" id="phaseDelBtn" style="display:none">Delete Phase</div>
+  </div>
+
+  <div class="cards">
+    <div class="card"><div class="card-label">Budget</div><div class="card-value" id="cBudget">—</div></div>
+    <div class="card"><div class="card-label">Spent</div><div class="card-value" style="color:#4ADE80" id="cSpent">—</div></div>
+    <div class="card"><div class="card-label">Left</div><div class="card-value" style="color:#F59E0B" id="cLeft">—</div></div>
+  </div>
+
+  <div class="progress-row">
+    <span class="progress-label">Phase Progress</span>
+    <span class="progress-pct" id="cPct">0% paid</span>
+  </div>
+  <div class="progress-track"><div class="progress-fill" id="cBar" style="width:0%"></div></div>
+
+  <button class="wa-btn" id="waBtn">💬 Share Progress on WhatsApp</button>
+
+  <div class="tabs">
+    <button class="tab active" id="tabMat">🧰 Materials</button>
+    <button class="tab" id="tabLab">👷 Labour</button>
+  </div>
+
+  <div class="section visible" id="secMat">
+    <div class="mat-row">
+      <span id="matTotal">Total: —</span>
+      <span style="color:#4ADE80" id="matSpent">Paid: —</span>
+    </div>
+    <div id="matList"></div>
+    <button class="add-btn" id="matAddBtn">＋ Add Material</button>
+    <div class="form-box" id="matForm" style="display:none">
+      <div class="form-title">Add Material</div>
+      <input class="finput" id="mDesc" placeholder="Description (e.g. Extra Cement — 10 Bags)" />
+      <input class="finput" id="mCost" type="number" placeholder="Amount (e.g. 50000)" />
+      <select class="finput" id="mCat" style="background:#0F172A;color:#F8FAFC">
+        <option value="">— Select Category —</option>
+        <option>Profiling</option>
+        <option>Aggregates &amp; Cement</option>
+        <option>Rods</option>
+        <option>Blocks &amp; Formwork</option>
+        <option>Tools</option>
+        <option>Water Supply</option>
+        <option>Supervision</option>
+        <option>Other</option>
+      </select>
+      <div class="fbtns">
+        <button class="bcnl" id="matCnlBtn">Cancel</button>
+        <button class="bsav" id="matSavBtn">Add Item</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="secLab">
+    <div class="lab-summary">
+      <div class="sum-block"><div class="sum-label">TOTAL</div><div class="sum-value" id="lTotal">—</div></div>
+      <div class="sum-block"><div class="sum-label" style="color:#4ADE80">PAID</div><div class="sum-value" style="color:#4ADE80" id="lSpent">—</div></div>
+      <div class="sum-block"><div class="sum-label" style="color:#F59E0B">OUTSTANDING</div><div class="sum-value" style="color:#F59E0B" id="lLeft">—</div></div>
+    </div>
+    <div id="labList"></div>
+    <button class="add-btn" id="labAddBtn">＋ Add Labour Entry</button>
+    <div class="form-box" id="labForm" style="display:none">
+      <div class="form-title">Add Labour Entry</div>
+      <input class="finput" id="lDesc" placeholder="Description (e.g. Block laying — Day 1)" />
+      <input class="finput" id="lCost" type="number" placeholder="Amount (e.g. 50000)" />
+      <input class="finput" id="lDate" placeholder="Date (optional, e.g. 17 Jun 2026)" />
+      <div class="fbtns">
+        <button class="bcnl" id="labCnlBtn">Cancel</button>
+        <button class="bsav" id="labSavBtn">Add Entry</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="spacer"></div>
+</div>
+
+<!-- Edit Overlay -->
+<div class="overlay" id="editOverlay">
+  <div class="modal">
+    <div class="modal-title">✏️ Edit Item</div>
+    <input class="finput" id="eName" placeholder="Description" />
+    <input class="finput" id="eCost" type="number" placeholder="Amount" />
+    <input class="finput" id="eDate" placeholder="Date (labour only)" style="display:none" />
+    <div class="fbtns">
+      <button class="bcnl" id="eCnlBtn">Cancel</button>
+      <button class="bsav" id="eSavBtn">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Phase Overlay -->
+<div class="overlay" id="addPhaseOverlay">
+  <div class="modal">
+    <div class="modal-title">➕ Add New Phase</div>
+    <input class="finput" id="newPhaseName" placeholder="Phase name (e.g. Phase 2 — Superstructure)" />
+    <div class="fbtns">
+      <button class="bcnl" id="addPhaseCnl">Cancel</button>
+      <button class="bsav" id="addPhaseSav">Create Phase</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var STORAGE_KEY = 'construction_tracker_v1';
+var CAT_ICONS = {
+  'Profiling':'📐','Aggregates & Cement':'🪨','Rods':'🔩',
+  'Blocks & Formwork':'🧱','Tools':'🛠️','Water Supply':'🚰',
+  'Supervision':'📋','Other':'📦'
+};
+
+var DEF_MAT = [
+  {id:1,  cat:'Profiling',           name:'2×2 Wood (40pcs @ ₦1,200)',       cost:48000,   done:false},
+  {id:2,  cat:'Profiling',           name:'Pegging Wood (3 packs @ ₦3,500)', cost:10500,   done:false},
+  {id:3,  cat:'Profiling',           name:'3-Inch Nails — 3 Ban Weight',      cost:4500,    done:false},
+  {id:4,  cat:'Profiling',           name:'2-Inch Nails — 2 Ban Weight',      cost:3000,    done:false},
+  {id:5,  cat:'Profiling',           name:'Transport & Loading',               cost:15000,   done:false},
+  {id:9,  cat:'Aggregates & Cement', name:'Granite — 30 Tons',                cost:1400000, done:false},
+  {id:10, cat:'Aggregates & Cement', name:'Sharp Sand (Owo) — 1 Trip',        cost:350000,  done:false},
+  {id:11, cat:'Aggregates & Cement', name:'Cement — 150 Bags @ ₦12,700',     cost:1905000, done:false},
+  {id:12, cat:'Rods',                name:'16mm Rod — 55pcs @ ₦16,200',      cost:891000,  done:false},
+  {id:13, cat:'Rods',                name:'12mm Rod — 160pcs @ ₦8,500',      cost:1360000, done:false},
+  {id:14, cat:'Rods',                name:'8mm Rod — 80pcs @ ₦4,500',        cost:360000,  done:false},
+  {id:15, cat:'Rods',                name:'Binding Wire — 1½ Roll',           cost:52000,   done:false},
+  {id:16, cat:'Blocks & Formwork',   name:'Blocks — 2,000pcs @ ₦900',        cost:1800000, done:false},
+  {id:17, cat:'Blocks & Formwork',   name:'Board — 150pcs @ ₦3,000',         cost:450000,  done:false},
+  {id:18, cat:'Blocks & Formwork',   name:'Nails — 1 Bag @ ₦35,000',         cost:35000,   done:false},
+  {id:19, cat:'Tools',               name:'Head Pan — 7 @ ₦8,000',           cost:56000,   done:false},
+  {id:20, cat:'Tools',               name:'Shovels — 7 @ ₦7,000',            cost:49000,   done:false},
+  {id:21, cat:'Tools',               name:'Buckets — 8 @ ₦2,000',            cost:16000,   done:false},
+  {id:23, cat:'Water Supply',        name:'Hose — 1 Roll',                    cost:25000,   done:false},
+  {id:24, cat:'Water Supply',        name:'Drum (Water Storage)',             cost:43000,   done:false},
+  {id:22, cat:'Supervision',         name:'Phase 1 Supervision',              cost:600000,  done:false}
+];
+
+var DEF_LAB = [
+  {id:101, name:'Excavation — 221m @ ₦3,500/m', cost:773500, done:false, date:'Pre-work'},
+  {id:102, name:'24 Pillars (3.5ft) @ ₦2,500',  cost:60000,  done:false, date:'Pre-work'},
+  {id:103, name:'15 Pillars (4ft) @ ₦3,000',     cost:45000,  done:false, date:'Pre-work'}
+];
+
+function defaultState() {
+  return {
+    phases: [{id:'p1', name:'Phase 1 — DPC', mat: JSON.parse(JSON.stringify(DEF_MAT)), lab: JSON.parse(JSON.stringify(DEF_LAB))}],
+    activePhase: 'p1',
+    nextId: 500,
+    nextPhaseId: 2
+  };
+}
+
+function loadState() {
+  try { var s = localStorage.getItem(STORAGE_KEY); if (s) return JSON.parse(s); } catch(e) {}
+  return defaultState();
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+var state = loadState();
+
+function fmt(n) { return '\u20a6' + Number(n).toLocaleString('en-NG'); }
+
+function getPhase() {
+  for (var i = 0; i < state.phases.length; i++) {
+    if (state.phases[i].id === state.activePhase) return state.phases[i];
+  }
+  return state.phases[0];
+}
+
+function phaseTotals(ph) {
+  var mt=0,ms=0,lt=0,ls=0;
+  ph.mat.forEach(function(i){mt+=i.cost;if(i.done)ms+=i.cost;});
+  ph.lab.forEach(function(i){lt+=i.cost;if(i.done)ls+=i.cost;});
+  return {mt:mt,ms:ms,lt:lt,ls:ls};
+}
+
+function overallTotals() {
+  var bt=0,bs=0;
+  state.phases.forEach(function(ph){var t=phaseTotals(ph);bt+=t.mt+t.lt;bs+=t.ms+t.ls;});
+  return {bt:bt,bs:bs,bl:bt-bs};
+}
+
+function renderPhaseTabs() {
+  var row = document.getElementById('phaseRow');
+  var html = '';
+  state.phases.forEach(function(ph) {
+    var cls = ph.id === state.activePhase ? 'phase-tab active' : 'phase-tab';
+    html += '<button class="' + cls + '" onclick="switchPhase(\'' + ph.id + '\')">' + ph.name + '</button>';
+  });
+  html += '<button class="phase-add" id="addPhaseBtn" title="Add Phase">＋</button>';
+  row.innerHTML = html;
+  document.getElementById('addPhaseBtn').onclick = function() {
+    document.getElementById('newPhaseName').value = 'Phase ' + state.nextPhaseId;
+    document.getElementById('addPhaseOverlay').style.display = 'flex';
+    document.getElementById('newPhaseName').focus();
+  };
+}
+
+function renderOverall() {
+  var o = overallTotals();
+  document.getElementById('oBudget').textContent = fmt(o.bt);
+  document.getElementById('oSpent').textContent  = fmt(o.bs);
+  document.getElementById('oLeft').textContent   = fmt(o.bl);
+}
+
+function updatePhaseUI() {
+  var ph = getPhase();
+  var t = phaseTotals(ph);
+  var grand = t.mt + t.lt;
+  var spent = t.ms + t.ls;
+  var left  = grand - spent;
+  var pct   = grand > 0 ? Math.round(spent/grand*100) : 0;
+
+  document.getElementById('phaseName').textContent = ph.name;
+  document.getElementById('phaseDelBtn').style.display = state.phases.length > 1 ? 'block' : 'none';
+  document.getElementById('cBudget').textContent = fmt(grand);
+  document.getElementById('cSpent').textContent  = fmt(spent);
+  document.getElementById('cLeft').textContent   = fmt(left);
+  document.getElementById('cPct').textContent    = pct + '% paid';
+  document.getElementById('cBar').style.width    = pct + '%';
+  document.getElementById('matTotal').textContent = 'Total: ' + fmt(t.mt);
+  document.getElementById('matSpent').textContent = 'Paid: '  + fmt(t.ms);
+  document.getElementById('lTotal').textContent  = fmt(t.lt);
+  document.getElementById('lSpent').textContent  = fmt(t.ls);
+  document.getElementById('lLeft').textContent   = fmt(t.lt - t.ls);
+}
+
+function renderMat() {
+  var ph = getPhase();
+  var grouped = {}, order = [];
+  ph.mat.forEach(function(item) {
+    if (!grouped[item.cat]) { grouped[item.cat]=[]; order.push(item.cat); }
+    grouped[item.cat].push(item);
+  });
+  var html = '';
+  order.forEach(function(cat) {
+    var items = grouped[cat];
+    var icon = CAT_ICONS[cat] || '📦';
+    var ct=0,cs=0;
+    items.forEach(function(i){ct+=i.cost;if(i.done)cs+=i.cost;});
+    html += '<div class="cat-header"><div class="cat-title"><span>'+icon+'</span><span>'+cat+'</span></div><span class="cat-sub">'+fmt(cs)+' / '+fmt(ct)+'</span></div>';
+    items.forEach(function(item) {
+      var dc=item.done?' done':'', chk=item.done?'✓':'';
+      var del=item.id>=500?'<div class="dbtn" onclick="delMat(\''+ph.id+'\','+item.id+')">✕</div>':'';
+      html+='<div class="item'+dc+'"><div class="chk" onclick="togMat(\''+ph.id+'\','+item.id+')">'+chk+'</div>'
+        +'<div class="iname" onclick="togMat(\''+ph.id+'\','+item.id+')">'+item.name+'</div>'
+        +'<div class="icost" onclick="togMat(\''+ph.id+'\','+item.id+')">'+fmt(item.cost)+'</div>'
+        +'<div class="ebtn" onclick="openEdit(\'mat\',\''+ph.id+'\','+item.id+')">✏️</div>'
+        +del+'</div>';
+    });
+  });
+  document.getElementById('matList').innerHTML = html;
+}
+
+function renderLab() {
+  var ph = getPhase();
+  var html = '';
+  ph.lab.forEach(function(item) {
+    var dc=item.done?' done':'', chk=item.done?'✓':'';
+    var dateHtml=item.date?'<div class="idate">'+item.date+'</div>':'';
+    html+='<div class="item'+dc+'"><div class="chk" onclick="togLab(\''+ph.id+'\','+item.id+')">'+chk+'</div>'
+      +'<div class="iname" onclick="togLab(\''+ph.id+'\','+item.id+')">'+item.name+dateHtml+'</div>'
+      +'<div class="icost">'+fmt(item.cost)+'</div>'
+      +'<div class="ebtn" onclick="openEdit(\'lab\',\''+ph.id+'\','+item.id+')">✏️</div>'
+      +'<div class="dbtn" onclick="delLab(\''+ph.id+'\','+item.id+')">✕</div></div>';
+  });
+  document.getElementById('labList').innerHTML = html;
+}
+
+function render() {
+  renderOverall();
+  renderPhaseTabs();
+  updatePhaseUI();
+  renderMat();
+  renderLab();
+}
+
+function switchPhase(id) {
+  state.activePhase = id;
+  // reset to materials tab
+  document.getElementById('tabMat').className='tab active';
+  document.getElementById('tabLab').className='tab';
+  document.getElementById('secMat').className='section visible';
+  document.getElementById('secLab').className='section';
+  // hide open forms
+  document.getElementById('matForm').style.display='none';
+  document.getElementById('matAddBtn').style.display='block';
+  document.getElementById('labForm').style.display='none';
+  document.getElementById('labAddBtn').style.display='block';
+  saveState(); render();
+}
+
+function togMat(pid, id) {
+  state.phases.forEach(function(ph){if(ph.id===pid)ph.mat=ph.mat.map(function(i){return i.id===id?Object.assign({},i,{done:!i.done}):i;});});
+  saveState(); render();
+}
+function togLab(pid, id) {
+  state.phases.forEach(function(ph){if(ph.id===pid)ph.lab=ph.lab.map(function(i){return i.id===id?Object.assign({},i,{done:!i.done}):i;});});
+  saveState(); render();
+}
+function delMat(pid, id) {
+  state.phases.forEach(function(ph){if(ph.id===pid)ph.mat=ph.mat.filter(function(i){return i.id!==id;});});
+  saveState(); render();
+}
+function delLab(pid, id) {
+  state.phases.forEach(function(ph){if(ph.id===pid)ph.lab=ph.lab.filter(function(i){return i.id!==id;});});
+  saveState(); render();
+}
+
+// Mat form
+document.getElementById('matAddBtn').onclick = function(){document.getElementById('matForm').style.display='block';document.getElementById('matAddBtn').style.display='none';};
+document.getElementById('matCnlBtn').onclick = function(){document.getElementById('matForm').style.display='none';document.getElementById('matAddBtn').style.display='block';document.getElementById('mDesc').value='';document.getElementById('mCost').value='';document.getElementById('mCat').value='';};
+document.getElementById('matSavBtn').onclick = function(){
+  var desc=document.getElementById('mDesc').value.trim();
+  var cost=parseInt(document.getElementById('mCost').value,10);
+  var cat=document.getElementById('mCat').value||'Other';
+  if(!desc||isNaN(cost)||cost<=0){alert('Please fill in description and a valid amount.');return;}
+  var ph=getPhase();
+  ph.mat.push({id:state.nextId++,cat:cat,name:desc,cost:cost,done:false});
+  document.getElementById('mDesc').value='';document.getElementById('mCost').value='';document.getElementById('mCat').value='';
+  document.getElementById('matForm').style.display='none';document.getElementById('matAddBtn').style.display='block';
+  saveState();render();
+};
+
+// Lab form
+document.getElementById('labAddBtn').onclick = function(){document.getElementById('labForm').style.display='block';document.getElementById('labAddBtn').style.display='none';};
+document.getElementById('labCnlBtn').onclick = function(){document.getElementById('labForm').style.display='none';document.getElementById('labAddBtn').style.display='block';document.getElementById('lDesc').value='';document.getElementById('lCost').value='';document.getElementById('lDate').value='';};
+document.getElementById('labSavBtn').onclick = function(){
+  var desc=document.getElementById('lDesc').value.trim();
+  var cost=parseInt(document.getElementById('lCost').value,10);
+  var date=document.getElementById('lDate').value.trim()||new Date().toLocaleDateString('en-NG');
+  if(!desc||isNaN(cost)||cost<=0){alert('Please fill in description and a valid amount.');return;}
+  var ph=getPhase();
+  ph.lab.push({id:state.nextId++,name:desc,cost:cost,done:false,date:date});
+  document.getElementById('lDesc').value='';document.getElementById('lCost').value='';document.getElementById('lDate').value='';
+  document.getElementById('labForm').style.display='none';document.getElementById('labAddBtn').style.display='block';
+  saveState();render();
+};
+
+// Tabs
+document.getElementById('tabMat').onclick=function(){document.getElementById('tabMat').className='tab active';document.getElementById('tabLab').className='tab';document.getElementById('secMat').className='section visible';document.getElementById('secLab').className='section';};
+document.getElementById('tabLab').onclick=function(){document.getElementById('tabLab').className='tab active';document.getElementById('tabMat').className='tab';document.getElementById('secLab').className='section visible';document.getElementById('secMat').className='section';};
+
+// Delete phase
+document.getElementById('phaseDelBtn').onclick=function(){
+  if(!confirm('Delete "'+getPhase().name+'"? This cannot be undone.'))return;
+  state.phases=state.phases.filter(function(p){return p.id!==state.activePhase;});
+  state.activePhase=state.phases[0].id;
+  saveState();render();
+};
+
+// Edit overlay
+var editCtx=null;
+function openEdit(type,pid,id){
+  var ph=null;
+  state.phases.forEach(function(p){if(p.id===pid)ph=p;});
+  if(!ph)return;
+  var list=type==='mat'?ph.mat:ph.lab;
+  var item=null;
+  list.forEach(function(i){if(i.id===id)item=i;});
+  if(!item)return;
+  editCtx={type:type,pid:pid,id:id};
+  document.getElementById('eName').value=item.name;
+  document.getElementById('eCost').value=item.cost;
+  document.getElementById('eDate').value=item.date||'';
+  document.getElementById('eDate').style.display=type==='lab'?'block':'none';
+  document.getElementById('editOverlay').style.display='flex';
+}
+document.getElementById('eCnlBtn').onclick=function(){document.getElementById('editOverlay').style.display='none';editCtx=null;};
+document.getElementById('eSavBtn').onclick=function(){
+  if(!editCtx)return;
+  var name=document.getElementById('eName').value.trim();
+  var cost=parseInt(document.getElementById('eCost').value,10);
+  var date=document.getElementById('eDate').value.trim();
+  if(!name||isNaN(cost)||cost<=0){alert('Please enter a valid name and amount.');return;}
+  state.phases.forEach(function(ph){
+    if(ph.id===editCtx.pid){
+      var list=editCtx.type==='mat'?ph.mat:ph.lab;
+      list.forEach(function(i,idx){
+        if(i.id===editCtx.id){
+          list[idx]=Object.assign({},i,{name:name,cost:cost});
+          if(editCtx.type==='lab'&&date)list[idx].date=date;
+        }
+      });
+    }
+  });
+  document.getElementById('editOverlay').style.display='none';editCtx=null;
+  saveState();render();
+};
+document.getElementById('editOverlay').onclick=function(e){if(e.target===this){this.style.display='none';editCtx=null;}};
+
+// Add Phase overlay
+document.getElementById('addPhaseCnl').onclick=function(){document.getElementById('addPhaseOverlay').style.display='none';};
+document.getElementById('addPhaseSav').onclick=function(){
+  var name=document.getElementById('newPhaseName').value.trim();
+  if(!name){alert('Please enter a phase name.');return;}
+  var newId='p'+state.nextPhaseId++;
+  state.phases.push({id:newId,name:name,mat:[],lab:[]});
+  state.activePhase=newId;
+  document.getElementById('addPhaseOverlay').style.display='none';
+  saveState();render();
+};
+document.getElementById('addPhaseOverlay').onclick=function(e){if(e.target===this)this.style.display='none';};
+
+// WhatsApp share
+document.getElementById('waBtn').onclick=function(){
+  var ph=getPhase();
+  var t=phaseTotals(ph);
+  var grand=t.mt+t.lt, spent=t.ms+t.ls, left=grand-spent;
+  var pct=grand>0?Math.round(spent/grand*100):0;
+  var today=new Date().toLocaleDateString('en-NG',{day:'numeric',month:'short',year:'numeric'});
+  var o=overallTotals();
+
+  var msg='\uD83C\uDFD7\uFE0F *CONSTRUCTION TRACKER UPDATE*\n';
+  msg+='\uD83D\uDCC5 _'+today+'_\n\n';
+  msg+='*'+ph.name.toUpperCase()+'*\n';
+  msg+='\u2022 Budget: *'+fmt(grand)+'*\n';
+  msg+='\u2022 Spent: *'+fmt(spent)+'*\n';
+  msg+='\u2022 Balance: *'+fmt(left)+'*\n';
+  msg+='\u2022 Progress: *'+pct+'% paid*\n\n';
+
+  msg+='\u2705 *PAID / DONE*\n';
+  var anyDone=false;
+  ph.mat.forEach(function(i){if(i.done){msg+='\u2022 '+i.name+' \u2014 '+fmt(i.cost)+'\n';anyDone=true;}});
+  ph.lab.forEach(function(i){if(i.done){msg+='\u2022 '+i.name+' \u2014 '+fmt(i.cost)+'\n';anyDone=true;}});
+  if(!anyDone)msg+='_None yet_\n';
+
+  msg+='\n\u23F3 *OUTSTANDING*\n';
+  var anyPend=false;
+  ph.mat.forEach(function(i){if(!i.done){msg+='\u2022 '+i.name+' \u2014 '+fmt(i.cost)+'\n';anyPend=true;}});
+  ph.lab.forEach(function(i){if(!i.done){msg+='\u2022 '+i.name+' \u2014 '+fmt(i.cost)+'\n';anyPend=true;}});
+  if(!anyPend)msg+='_All done! \uD83C\uDF89_\n';
+
+  if(state.phases.length>1){
+    msg+='\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\n';
+    msg+='*ALL PHASES COMBINED*\n';
+    msg+='\u2022 Total Budget: *'+fmt(o.bt)+'*\n';
+    msg+='\u2022 Total Spent: *'+fmt(o.bs)+'*\n';
+    msg+='\u2022 Total Balance: *'+fmt(o.bl)+'*\n';
+  }
+
+  msg+='\n_Sent from Construction Tracker_';
+  window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');
+};
+
+render();
+</script>
+</body>
+</html>
